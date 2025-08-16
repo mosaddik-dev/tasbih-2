@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Tasbih</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- GSAP Animation Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/MotionPathPlugin.min.js"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+
+    <!-- Custom Styles -->
+    <style>
+        :root {
+            --bg-dark: #0B0F14;
+            --surface-dark: #121823;
+            --text-primary-dark: #E6EDF3;
+            --text-muted-dark: #8A97A6;
+            --accent-a-dark: #2DD4BF; /* Teal */
+            --accent-b-dark: #F59E0B; /* Amber */
+            
+            --bg-dim: #1a202c;
+            --surface-dim: #2d3748;
+            --text-primary-dim: #edf2f7;
+            --text-muted-dim: #a0aec0;
+            
+            --bg-light: #f7fafc;
+            --surface-light: #ffffff;
+            --text-primary-light: #1a202c;
+            --text-muted-light: #718096;
+        }
+
+        /* Base styles */
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Theme variables application */
+        .theme-dark {
+            --bg-color: var(--bg-dark);
+            --surface-color: var(--surface-dark);
+            --text-primary: var(--text-primary-dark);
+            --text-muted: var(--text-muted-dark);
+            --accent-a: var(--accent-a-dark);
+            --accent-b: var(--accent-b-dark);
+        }
+        .theme-dim {
+            --bg-color: var(--bg-dim);
+            --surface-color: var(--surface-dim);
+            --text-primary: var(--text-primary-dim);
+            --text-muted: var(--text-muted-dim);
+            --accent-a: var(--accent-a-dark);
+            --accent-b: var(--accent-b-dark);
+        }
+        .theme-light {
+            --bg-color: var(--bg-light);
+            --surface-color: var(--surface-light);
+            --text-primary: var(--text-primary-light);
+            --text-muted: var(--text-muted-light);
+            --accent-a: var(--accent-a-dark);
+            --accent-b: var(--accent-b-dark);
+        }
+
+        /* Bead styles */
+        .bead {
+            filter: drop-shadow(0 5px 8px rgba(0,0,0,0.3));
+            transition: background 0.3s;
+        }
+        .bead-glossy {
+            background-image: radial-gradient(circle at 30% 25%, #ffffffaa, transparent 60%);
+        }
+        .bead-matte {
+            background-image: none;
+        }
+        .bead-translucent {
+            background-color: var(--accent-a-translucent, #2dd4bfa0) !important;
+            backdrop-filter: blur(2px);
+            background-image: radial-gradient(circle at 30% 25%, #ffffff66, transparent 70%);
+        }
+        .bead-stone {
+            background-color: #F5F5F5 !important;
+            background-image: 
+                radial-gradient(circle at 30% 25%, #ffffff, #F5F5F5 50%),
+                radial-gradient(circle at 70% 75%, #d5d5d5, #F5F5F5 40%);
+        }
+        .bead-wood {
+            background-color: #855E42 !important; /* Wood color */
+            background-image: 
+                linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(0,0,0,0.2) 100%),
+                linear-gradient(45deg, #9a6a4a 25%, transparent 25%, transparent 75%, #9a6a4a 75%, #9a6a4a),
+                linear-gradient(-45deg, #9a6a4a 25%, transparent 25%, transparent 75%, #9a6a4a 75%, #9a6a4a);
+            background-size: 100% 100%, 8px 8px, 8px 8px;
+        }
+
+
+        /* String styles */
+        .string-path {
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: stroke-dasharray 0.3s ease;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+        }
+        .string-simple { stroke-width: 4; }
+        .string-braided { stroke-width: 5; stroke-dasharray: 8 4; }
+        .string-dotted { stroke-width: 5; stroke-dasharray: 1 8; }
+        
+        /* Reduced motion preferences */
+        @media (prefers-reduced-motion: reduce) {
+            .bead, #counter, .string-path {
+                transition: none !important;
+                animation: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased text-white transition-colors duration-300 select-none" style="background-color: var(--bg-color);">
+
+    <div id="app" class="flex flex-col h-screen overflow-hidden">
+        <!-- Top Bar -->
+        <header class="flex items-center justify-between p-4" style="background-color: var(--surface-color);">
+            <h1 class="text-xl font-bold" style="color: var(--text-primary);">Tasbih</h1>
+            <div class="flex items-center space-x-4">
+                <button id="theme-toggle" aria-label="Toggle theme" class="p-2 rounded-full hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[var(--surface-color)] focus:ring-[var(--accent-a)]">
+                    <!-- Icon will be injected by JS -->
+                </button>
+                <button id="settings-btn" aria-label="Open settings" class="p-2 rounded-full hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[var(--surface-color)] focus:ring-[var(--accent-a)]">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow flex flex-col items-center justify-center p-4 relative">
+            <!-- Zikr Info -->
+            <div class="text-center mb-4">
+                <h2 id="zikr-name" class="text-2xl font-semibold" style="color: var(--text-primary);">SubhanAllah</h2>
+                <p id="zikr-progress" class="text-sm" style="color: var(--text-muted);">Target: 33 | Remaining: 33</p>
+            </div>
+
+            <!-- Simple Counter Display -->
+            <div id="counter" class="text-8xl md:text-9xl font-black mb-8" style="color: var(--text-primary);">
+                0000
+            </div>
+
+            <!-- Tasbih String and Bead -->
+            <div class="w-full max-w-2xl h-24 relative">
+                <svg id="string-svg" class="w-full h-full" viewBox="0 0 800 100" preserveAspectRatio="xMidYMid meet">
+                    <path id="string-path" d="M50,50 C200,100 600,0 750,50" fill="none" class="string-path string-braided" style="stroke: var(--text-muted);"/>
+                </svg>
+                <div id="bead" class="bead w-8 h-8 rounded-full absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 bead-stone"></div>
+            </div>
+
+            <!-- Increment Button -->
+            <div class="absolute bottom-24 w-full flex justify-center">
+                <button id="increment-btn" class="w-24 h-24 rounded-full flex items-center justify-center text-4xl font-bold transition-transform duration-100 active:scale-90" style="background-color: var(--accent-a); color: var(--bg-color);" aria-label="Increment count">
+                    +
+                </button>
+            </div>
+        </main>
+
+        <!-- Bottom Controls -->
+        <footer class="grid grid-cols-5 gap-2 p-2" style="background-color: var(--surface-color);">
+            <button id="undo-btn" class="p-2 rounded-lg text-center hover:bg-white/10" style="color: var(--text-muted);">Undo</button>
+            <button id="reset-btn" class="p-2 rounded-lg text-center hover:bg-white/10" style="color: var(--text-muted);">Reset</button>
+            <select id="zikr-selector" class="p-2 rounded-lg text-center bg-transparent border border-white/20 hover:bg-white/10" style="color: var(--text-primary); background-color: var(--surface-color);"></select>
+            <button id="key-binding-btn" class="p-2 rounded-lg text-center hover:bg-white/10" style="color: var(--text-muted);">Key: Space</button>
+            <input type="number" id="target-input" class="p-2 rounded-lg text-center bg-transparent border border-white/20 w-full" style="color: var(--text-primary); background-color: var(--surface-color);" placeholder="Target">
+        </footer>
+    </div>
+    
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50">
+        <div class="w-full max-w-md rounded-lg p-6 space-y-6" style="background-color: var(--surface-color);">
+            <div class="flex justify-between items-center">
+                <h3 class="text-2xl font-bold" style="color: var(--text-primary);">Settings</h3>
+                <button id="close-settings-btn" class="p-2 rounded-full hover:bg-white/10">&times;</button>
+            </div>
+            
+            <!-- Zikr Management -->
+            <div>
+                <h4 class="font-semibold mb-2" style="color: var(--text-primary);">Zikr Management</h4>
+                <div class="flex gap-2 mb-2">
+                    <input id="new-zikr-name" type="text" placeholder="New Zikr Name" class="flex-grow p-2 rounded bg-transparent border border-white/20">
+                    <input id="new-zikr-target" type="number" placeholder="Target" class="w-24 p-2 rounded bg-transparent border border-white/20">
+                    <button id="add-zikr-btn" class="p-2 rounded" style="background-color: var(--accent-a); color: var(--bg-color);">Add</button>
+                </div>
+                <div class="flex gap-2">
+                    <button id="reset-current-zikr-btn" class="flex-1 p-2 rounded bg-white/10 hover:bg-white/20">Reset Current</button>
+                    <button id="reset-all-zikr-btn" class="flex-1 p-2 rounded bg-white/10 hover:bg-white/20">Reset All</button>
+                    <button id="duplicate-zikr-btn" class="flex-1 p-2 rounded bg-white/10 hover:bg-white/20">Duplicate</button>
+                </div>
+            </div>
+
+            <!-- General Settings -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="flex items-center justify-between">
+                    <label for="sound-toggle" style="color: var(--text-muted);">Sound</label>
+                    <input type="checkbox" id="sound-toggle" class="toggle-checkbox">
+                </div>
+                <div class="flex items-center justify-between">
+                    <label for="haptics-toggle" style="color: var(--text-muted);">Haptics</label>
+                    <input type="checkbox" id="haptics-toggle" class="toggle-checkbox">
+                </div>
+                <div>
+                    <label for="bead-style-select" style="color: var(--text-muted);">Bead Material</label>
+                    <select id="bead-style-select" class="w-full p-2 mt-1 rounded bg-transparent border border-white/20" style="background-color: var(--surface-color);">
+                        <option value="stone">Stone</option>
+                        <option value="wood">Wood</option>
+                        <option value="glossy">Glossy</option>
+                        <option value="matte">Matte</option>
+                        <option value="translucent">Translucent</option>
+                    </select>
+                </div>
+                 <div>
+                    <label for="string-style-select" style="color: var(--text-muted);">String Style</label>
+                    <select id="string-style-select" class="w-full p-2 mt-1 rounded bg-transparent border border-white/20" style="background-color: var(--surface-color);">
+                        <option value="braided">Braided</option>
+                        <option value="simple">Simple</option>
+                        <option value="dotted">Dotted</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        /**
+         * Tasbih App Architecture (v3)
+         * -----------------------
+         * This version focuses on hyper-realism and UI clarity.
+         *
+         * Key Changes:
+         * 1. Counter: All animations removed for instant updates. Font color changed for better contrast in dark mode.
+         * 2. Bead Realism: Added 'stone' and 'wood' bead styles with complex CSS gradients to simulate realistic materials. The default is now 'stone'.
+         * 3. Animation: The core GSAP animation for the bead and string remains, providing a tactile feel, but the counter is now decoupled from this animation timeline.
+         * 4. State: The state management now includes the new bead material options.
+         */
+
+        // --- STATE MANAGEMENT ---
+        let state = {
+            zikrs: [],
+            activeZikrId: null,
+            settings: {
+                incrementKey: 'Space',
+                sound: true,
+                haptics: true,
+                beadStyle: 'stone', // New default
+                stringStyle: 'braided',
+                theme: 'dark',
+                digitLength: 4
+            }
+        };
+
+        const saveState = () => {
+            try {
+                localStorage.setItem('tasbihState', JSON.stringify(state));
+            } catch (e) {
+                console.error("Failed to save state:", e);
+            }
+        };
+
+        const loadState = () => {
+            try {
+                const savedState = localStorage.getItem('tasbihState');
+                if (savedState) {
+                    const parsedState = JSON.parse(savedState);
+                    state = { ...state, ...parsedState, settings: { ...state.settings, ...(parsedState.settings || {}) } };
+                } else {
+                    state.zikrs = [
+                        { id: Date.now() + 1, name: 'SubhanAllah', target: 33, count: 0 },
+                        { id: Date.now() + 2, name: 'Alhamdulillah', target: 33, count: 0 },
+                        { id: Date.now() + 3, name: 'Allahu Akbar', target: 33, count: 0 },
+                    ];
+                    state.activeZikrId = state.zikrs[0].id;
+                }
+            } catch (e) { console.error("Failed to load state:", e); }
+        };
+
+        // --- DOM ELEMENTS ---
+        const DOM = {
+            body: document.body,
+            themeToggle: document.getElementById('theme-toggle'),
+            settingsBtn: document.getElementById('settings-btn'),
+            zikrName: document.getElementById('zikr-name'),
+            zikrProgress: document.getElementById('zikr-progress'),
+            counter: document.getElementById('counter'),
+            stringPath: document.getElementById('string-path'),
+            bead: document.getElementById('bead'),
+            incrementBtn: document.getElementById('increment-btn'),
+            undoBtn: document.getElementById('undo-btn'),
+            resetBtn: document.getElementById('reset-btn'),
+            zikrSelector: document.getElementById('zikr-selector'),
+            keyBindingBtn: document.getElementById('key-binding-btn'),
+            targetInput: document.getElementById('target-input'),
+            settingsModal: {
+                modal: document.getElementById('settings-modal'),
+                closeBtn: document.getElementById('close-settings-btn'),
+                newZikrName: document.getElementById('new-zikr-name'),
+                newZikrTarget: document.getElementById('new-zikr-target'),
+                addZikrBtn: document.getElementById('add-zikr-btn'),
+                resetCurrentBtn: document.getElementById('reset-current-zikr-btn'),
+                resetAllBtn: document.getElementById('reset-all-zikr-btn'),
+                duplicateBtn: document.getElementById('duplicate-zikr-btn'),
+                soundToggle: document.getElementById('sound-toggle'),
+                hapticsToggle: document.getElementById('haptics-toggle'),
+                beadStyleSelect: document.getElementById('bead-style-select'),
+                stringStyleSelect: document.getElementById('string-style-select'),
+            }
+        };
+
+        // --- AUDIO & HAPTICS ---
+        let audioCtx;
+        const clickSound = () => {
+            if (!state.settings.sound) return;
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode); gainNode.connect(audioCtx.destination);
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(600, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.1);
+            oscillator.start(); oscillator.stop(audioCtx.currentTime + 0.1);
+        };
+        const chimeSound = () => {
+            if (!state.settings.sound) return;
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const play = (freq, delay) => {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                oscillator.connect(gainNode); gainNode.connect(audioCtx.destination);
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime + delay);
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + 0.5);
+                oscillator.start(audioCtx.currentTime + delay); oscillator.stop(audioCtx.currentTime + delay + 0.5);
+            };
+            play(880, 0); play(1046, 0.1);
+        };
+        const vibrate = (duration = 50) => {
+            if (state.settings.haptics && 'vibrate' in navigator) navigator.vibrate(duration);
+        };
+
+        // --- CORE LOGIC ---
+        const getActiveZikr = () => state.zikrs.find(z => z.id === state.activeZikrId);
+
+        let isAnimating = false;
+        const incrementCount = () => {
+            const zikr = getActiveZikr();
+            if (!zikr || isAnimating) return;
+            
+            isAnimating = true;
+            const startProgress = zikr.count / (zikr.target || 1);
+            
+            zikr.count++;
+            clickSound();
+            vibrate(30);
+            renderCounter(zikr.count); // INSTANT update
+
+            const isCycleComplete = zikr.count >= zikr.target;
+            const endProgress = isCycleComplete ? 1 : zikr.count / zikr.target;
+
+            animateIncrement(startProgress, endProgress);
+
+            if (isCycleComplete) {
+                chimeSound();
+                vibrate([100, 50, 100]);
+                zikr.count = 0; // Rollover
+            }
+            
+            setTimeout(() => {
+                saveState();
+                renderTextInfo();
+                if (isCycleComplete) {
+                    renderCounter(0); // Show 0 after cycle
+                    gsap.set(DOM.bead, {
+                        motionPath: { path: DOM.stringPath, align: DOM.stringPath, end: 0 }
+                    });
+                }
+                isAnimating = false;
+            }, 600);
+        };
+        
+        const undoCount = () => {
+            const zikr = getActiveZikr();
+            if (!zikr || zikr.count === 0) return;
+            zikr.count--;
+            saveState();
+            render();
+        };
+        
+        const resetCount = () => {
+            const zikr = getActiveZikr();
+            if (!zikr) return;
+            zikr.count = 0;
+            saveState();
+            render();
+        };
+
+        const addZikr = (name, target) => {
+            if (!name || !target) return;
+            const newZikr = { id: Date.now(), name, target: parseInt(target, 10), count: 0 };
+            state.zikrs.push(newZikr);
+            state.activeZikrId = newZikr.id;
+            saveState();
+            render();
+        };
+
+        // --- ANIMATION ---
+        const animateIncrement = (start, end) => {
+            const tl = gsap.timeline();
+            tl.to(DOM.bead, {
+                duration: 0.6,
+                ease: 'elastic.out(1, 0.5)',
+                motionPath: {
+                    path: DOM.stringPath,
+                    align: DOM.stringPath,
+                    alignOrigin: [0.5, 0.5],
+                    autoRotate: true,
+                    start: start,
+                    end: end
+                }
+            }, 0);
+            const originalPath = "M50,50 C200,100 600,0 750,50";
+            const saggedPath = "M50,50 C200,115 600,15 750,50";
+            tl.to(DOM.stringPath, { attr: { d: saggedPath }, duration: 0.2, ease: 'power2.inOut' }, 0);
+            tl.to(DOM.stringPath, { attr: { d: originalPath }, duration: 0.4, ease: 'elastic.out(1, 0.5)' }, 0.2);
+        };
+
+        // --- RENDERING ---
+        const renderCounter = (count) => {
+            DOM.counter.textContent = count.toString().padStart(state.settings.digitLength, '0');
+        };
+        
+        const renderTextInfo = () => {
+            const zikr = getActiveZikr();
+            if (!zikr) return;
+            DOM.zikrName.textContent = zikr.name;
+            const remaining = zikr.target - zikr.count;
+            DOM.zikrProgress.textContent = `Target: ${zikr.target} | Remaining: ${remaining > 0 ? remaining : 0}`;
+        };
+
+        const render = () => {
+            const zikr = getActiveZikr();
+            if (!zikr) {
+                DOM.zikrName.textContent = 'No Zikr Selected';
+                DOM.zikrProgress.textContent = '';
+                renderCounter(0);
+                return;
+            }
+
+            renderTextInfo();
+            renderCounter(zikr.count);
+
+            const progress = zikr.count / (zikr.target || 1);
+            gsap.set(DOM.bead, {
+                motionPath: { path: DOM.stringPath, align: DOM.stringPath, alignOrigin: [0.5, 0.5], autoRotate: true, end: progress }
+            });
+            
+            DOM.zikrSelector.innerHTML = '';
+            state.zikrs.forEach(z => {
+                const option = document.createElement('option');
+                option.value = z.id; option.textContent = z.name; option.selected = z.id === state.activeZikrId;
+                DOM.zikrSelector.appendChild(option);
+            });
+            DOM.targetInput.value = zikr.target;
+            DOM.keyBindingBtn.textContent = `Key: ${state.settings.incrementKey}`;
+            DOM.settingsModal.soundToggle.checked = state.settings.sound;
+            DOM.settingsModal.hapticsToggle.checked = state.settings.haptics;
+            DOM.settingsModal.beadStyleSelect.value = state.settings.beadStyle;
+            DOM.settingsModal.stringStyleSelect.value = state.settings.stringStyle;
+            
+            applyStyles();
+        };
+        
+        const applyStyles = () => {
+            DOM.body.className = `theme-${state.settings.theme} antialiased text-white transition-colors duration-300 select-none`;
+            DOM.body.style.backgroundColor = `var(--bg-color)`;
+            DOM.bead.className = `bead w-8 h-8 rounded-full absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 bead-${state.settings.beadStyle}`;
+            
+            // Override bead color for specific styles
+            if (state.settings.beadStyle === 'glossy' || state.settings.beadStyle === 'matte') {
+                DOM.bead.style.backgroundColor = 'var(--accent-a)';
+            } else {
+                DOM.bead.style.backgroundColor = ''; // Let CSS classes handle it
+            }
+
+            DOM.stringPath.className = `string-path string-${state.settings.stringStyle}`;
+            DOM.stringPath.style.stroke = 'var(--text-muted)';
+        };
+        
+        // --- EVENT LISTENERS ---
+        const setupEventListeners = () => {
+            DOM.incrementBtn.addEventListener('click', incrementCount);
+            DOM.undoBtn.addEventListener('click', undoCount);
+            DOM.resetBtn.addEventListener('click', resetCount);
+
+            DOM.zikrSelector.addEventListener('change', (e) => {
+                state.activeZikrId = parseInt(e.target.value, 10);
+                saveState();
+                render();
+            });
+
+            DOM.targetInput.addEventListener('change', (e) => {
+                const zikr = getActiveZikr();
+                if (zikr) {
+                    const newTarget = parseInt(e.target.value, 10);
+                    if (!isNaN(newTarget) && newTarget > 0) {
+                        zikr.target = newTarget;
+                        saveState();
+                        render();
+                    }
+                }
+            });
+
+            DOM.keyBindingBtn.addEventListener('click', () => {
+                DOM.keyBindingBtn.textContent = 'Press a key...';
+                const keydownHandler = (e) => {
+                    e.preventDefault();
+                    state.settings.incrementKey = e.code;
+                    saveState();
+                    render();
+                    window.removeEventListener('keydown', keydownHandler);
+                };
+                window.addEventListener('keydown', keydownHandler);
+            });
+            
+            window.addEventListener('keydown', (e) => {
+                if(document.activeElement.tagName === 'INPUT') return;
+                if (e.code === state.settings.incrementKey) {
+                    e.preventDefault();
+                    incrementCount();
+                }
+            });
+
+            DOM.settingsBtn.addEventListener('click', () => DOM.settingsModal.modal.classList.remove('hidden'));
+            DOM.settingsModal.closeBtn.addEventListener('click', () => DOM.settingsModal.modal.classList.add('hidden'));
+            
+            DOM.settingsModal.addZikrBtn.addEventListener('click', () => {
+                addZikr(DOM.settingsModal.newZikrName.value, DOM.settingsModal.newZikrTarget.value);
+                DOM.settingsModal.newZikrName.value = ''; DOM.settingsModal.newZikrTarget.value = '';
+            });
+            DOM.settingsModal.resetCurrentBtn.addEventListener('click', resetCount);
+            DOM.settingsModal.resetAllBtn.addEventListener('click', () => {
+                state.zikrs.forEach(z => z.count = 0); saveState(); render();
+            });
+            DOM.settingsModal.duplicateBtn.addEventListener('click', () => {
+                const zikr = getActiveZikr(); if (zikr) addZikr(`${zikr.name} (copy)`, zikr.target);
+            });
+
+            DOM.settingsModal.soundToggle.addEventListener('change', (e) => { state.settings.sound = e.target.checked; saveState(); });
+            DOM.settingsModal.hapticsToggle.addEventListener('change', (e) => { state.settings.haptics = e.target.checked; saveState(); });
+            DOM.settingsModal.beadStyleSelect.addEventListener('change', (e) => { state.settings.beadStyle = e.target.value; saveState(); render(); });
+            DOM.settingsModal.stringStyleSelect.addEventListener('change', (e) => { state.settings.stringStyle = e.target.value; saveState(); render(); });
+            
+            const themes = ['dark', 'dim', 'light'];
+            const themeIcons = {
+                dark: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>`,
+                dim: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>`,
+                light: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>`
+            };
+            const updateThemeIcon = () => { DOM.themeToggle.innerHTML = themeIcons[state.settings.theme]; };
+            DOM.themeToggle.addEventListener('click', () => {
+                const currentIndex = themes.indexOf(state.settings.theme);
+                state.settings.theme = themes[(currentIndex + 1) % themes.length];
+                updateThemeIcon(); saveState(); render();
+            });
+            updateThemeIcon();
+        };
+
+        // --- INITIALIZATION ---
+        const init = () => {
+            gsap.registerPlugin(MotionPathPlugin);
+            loadState();
+            setupEventListeners();
+            render();
+        };
+
+        init();
+    });
+    </script>
+</body>
+</html>
